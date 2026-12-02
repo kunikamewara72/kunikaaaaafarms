@@ -9,7 +9,7 @@ const connectDB = () => {
   if (connectionPromise) return connectionPromise;
 
   connectionPromise = (async () => {
-    const mongoUri = mongodb+srv://kunikakadecha1012_db_user:YOUR_PASSWORD@cluster0.52jkqgm.mongodb.net/mydatabase?retryWrites=true&w=majority;
+    const mongoUri = "mongodb+srv://kunikakadecha1012_db_user:YOUR_PASSWORD@cluster0.52jkqgm.mongodb.net/mydatabase?retryWrites=true&w=majority;"
     if (mongoUri) {
       await mongoose.connect(mongoUri);
       console.log('🍃 MongoDB connected via MONGODB_URI');
