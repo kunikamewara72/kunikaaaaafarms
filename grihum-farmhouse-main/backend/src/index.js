@@ -25,6 +25,25 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan('dev'));
 
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', property: 'Grihum Farms Eco Stay & Water Spring' });
+});
+
+// Make sure the DB is connected (and seeded once per instance) before any API route runs.
+let seedPromise = null;
+const ensureReady = async (req, res, next) => {
+  try {
+    await connectDB();
+    if (!seedPromise) seedPromise = seedData();
+    await seedPromise;
+    next();
+  } catch (err) {
+    console.error('Startup error:', err);
+    res.status(500).json({ message: 'Server is not ready', error: err.message });
+  }
+};
+app.use('/api', ensureReady);
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
@@ -35,16 +54,18 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/owner', ownerRoutes);
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', property: 'Grihum Farms Eco Stay & Water Spring' });
-});
+// Local / traditional hosting: start a server only when run directly (node src/index.js).
+if (require.main === module) {
+  connectDB()
+    .then(() => seedData())
+    .then(() => {
+      app.listen(PORT, () => console.log(`🌿 Grihum Farms Backend running on port ${PORT}`));
+    })
+    .catch((err) => {
+      console.error('Failed to start:', err);
+      process.exit(1);
+    });
+}
 
-// Connect to DB and seed initial data
-connectDB().then(async () => {
-  await seedData();
-  app.listen(PORT, () => {
-    console.log(`🌿 Grihum Farms Backend running on port ${PORT}`);
-  });
-}).catch(err => {
-  console.error('Failed to connect DB:', err);
-});
+// Serverless (Vercel): the platform needs the app exported.
+module.exports = app;
